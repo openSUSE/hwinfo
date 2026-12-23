@@ -72,14 +72,14 @@ int main( int argc, char **argv )
 	}
 
 	// initialize ...
-	for ( i=0; i<NR_COMMANDS; i++ ){
-		command_device[i][0] = 0;
+	memset( command_device, 0, sizeof command_device );
+	memset( command_device_last, 0, sizeof command_device_last );
+	for ( i=0; i<NR_COMMANDS; i++ )
 		command_device_last[i][0] = 1;
-	}
 
 	last=block=usb=firewire=pci=0;
-	commands = (char**) malloc( BUFFERS * sizeof(char*) );
-	devices  = (char**) malloc( BUFFERS * sizeof(char*) );
+	commands = (char**) calloc( BUFFERS, sizeof(char*) );
+	devices  = (char**) calloc( BUFFERS, sizeof(char*) );
 
 	msgid = msgget(key, IPC_CREAT | 0600);
         if (msgid < 0) {
@@ -106,7 +106,7 @@ int main( int argc, char **argv )
 					z[0] = *(p+1);
 					z[1] = '\0';
 					c = atoi(z);
-					if ( c < NR_COMMANDS ){
+					if ( c >= 0 && c < NR_COMMANDS ){
 						if ( ! command_with_device[c] ){
 							last = time(0L);
 							if ( LONG_TIMEOUT+command_device_last[c][0] < time(0L) )
@@ -116,7 +116,8 @@ int main( int argc, char **argv )
 							if ( !command_device[c][i] ){
 								last = time(0L);
 								command_device[c][i] = strdup(p+2);
-								command_device[c][i+1] = 0;
+								if ( i + 1 < BUFFERS )
+									command_device[c][i+1] = 0;
 								command_device_last[c][i] = 0;
 								break;
 							}else if ( !strcmp(command_device[c][i], p+2) ){
